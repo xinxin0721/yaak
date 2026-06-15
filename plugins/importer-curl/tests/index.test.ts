@@ -499,6 +499,60 @@ describe("importer-curl", () => {
     });
   });
 
+  test("Imports query params with = in value", () => {
+    expect(
+      convertCurl('curl "https://api.example.com" --url-query token=a=b=c'),
+    ).toEqual({
+      resources: {
+        workspaces: [baseWorkspace()],
+        httpRequests: [
+          baseRequest({
+            url: "https://api.example.com",
+            urlParameters: [
+              { name: "token", value: "a=b=c", enabled: true },
+            ],
+          }),
+        ],
+      },
+    });
+  });
+
+  test("Imports query params with percent-encoded values", () => {
+    expect(
+      convertCurl('curl "https://api.example.com" --url-query name=a%20b'),
+    ).toEqual({
+      resources: {
+        workspaces: [baseWorkspace()],
+        httpRequests: [
+          baseRequest({
+            url: "https://api.example.com",
+            urlParameters: [
+              { name: "name", value: "a b", enabled: true },
+            ],
+          }),
+        ],
+      },
+    });
+  });
+
+  test("Imports query params with empty value", () => {
+    expect(
+      convertCurl('curl "https://api.example.com" --url-query flag='),
+    ).toEqual({
+      resources: {
+        workspaces: [baseWorkspace()],
+        httpRequests: [
+          baseRequest({
+            url: "https://api.example.com",
+            urlParameters: [
+              { name: "flag", value: "", enabled: true },
+            ],
+          }),
+        ],
+      },
+    });
+  });
+
   test("Imports query params from the URL", () => {
     expect(convertCurl('curl "https://yaak.app?foo=bar&baz=a%20a"')).toEqual({
       resources: {
