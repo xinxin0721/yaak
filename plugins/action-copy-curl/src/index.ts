@@ -156,7 +156,7 @@ export async function convertToCurl(request: Partial<HttpRequest>) {
 }
 
 function quote(arg: string): string {
-  const escaped = arg.replace(/'/g, "\\'");
+  const escaped = arg.replace(/'/g, "'\\''");
   return `'${escaped}'`;
 }
 

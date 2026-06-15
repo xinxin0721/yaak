@@ -121,7 +121,7 @@ describe("exporter-curl", () => {
       [
         `curl -X POST 'https://yaak.app'`,
         `--header 'Content-Type: application/json'`,
-        `--data '{"foo":"bar\\'s"}'`,
+        `--data '{"foo":"bar'\\''s"}'`,
       ].join(" \\\n  "),
     );
   });
@@ -398,6 +398,41 @@ describe("exporter-curl", () => {
         },
       }),
     ).toEqual([`curl 'https://yaak.app?foo=bar&baz=qux&token='`].join(" \\\n  "));
+  });
+
+  test("Single quote in URL parameter", async () => {
+    expect(
+      await convertToCurl({
+        url: "https://yaak.app",
+        urlParameters: [{ name: "q", value: "O'Reilly" }],
+      }),
+    ).toEqual(`curl 'https://yaak.app?q=O%27Reilly'`);
+  });
+
+  test("Single quote in header value", async () => {
+    expect(
+      await convertToCurl({
+        url: "https://yaak.app",
+        headers: [{ name: "X-Custom", value: "it's a test" }],
+      }),
+    ).toEqual(
+      [`curl 'https://yaak.app'`, `--header 'X-Custom: it'\\''s a test'`].join(" \\\n  "),
+    );
+  });
+
+  test("Single quote in JSON body", async () => {
+    expect(
+      await convertToCurl({
+        url: "https://yaak.app",
+        method: "POST",
+        bodyType: "application/json",
+        body: {
+          text: `{"name":"O'Reilly"}`,
+        },
+      }),
+    ).toEqual(
+      [`curl -X POST 'https://yaak.app'`, `--data '{"name":"O'\\''Reilly"}'`].join(" \\\n  "),
+    );
   });
 
   test("Stale body data", async () => {
