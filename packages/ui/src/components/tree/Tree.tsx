@@ -342,6 +342,53 @@ function TreeInner<T extends { id: string }>(
     [handleSelect, selectableItems, treeId],
   );
 
+  /** If the focused item is a collapsed folder, expand it. Otherwise, select next visible item. */
+  const expandFolderOrSelectNext = useCallback(
+    (e: TreeItemClickEvent) => {
+      const collapsed = store.get(collapsedAtom);
+      const lastSelectedId = store.get(focusIdsFamily(treeId)).lastId;
+      const lastSelectedItem = selectableItems.find((i) => i.node.item.id === lastSelectedId);
+
+      if (
+        lastSelectedId &&
+        lastSelectedItem?.node.children != null &&
+        collapsed[lastSelectedItem.node.item.id] === true
+      ) {
+        store.set(collapsedAtom, { ...collapsed, [lastSelectedId]: false });
+      } else {
+        selectNextItem(e);
+      }
+    },
+    [selectNextItem, selectableItems, treeId],
+  );
+
+  /** If the focused item is an expanded folder, collapse it. Otherwise, select its parent. */
+  const collapseFolderOrSelectParent = useCallback(
+    (e: TreeItemClickEvent) => {
+      const collapsed = store.get(collapsedAtom);
+      const lastSelectedId = store.get(focusIdsFamily(treeId)).lastId;
+      const lastSelectedItem = selectableItems.find((i) => i.node.item.id === lastSelectedId);
+
+      if (
+        lastSelectedId &&
+        lastSelectedItem?.node.children != null &&
+        collapsed[lastSelectedItem.node.item.id] !== true
+      ) {
+        store.set(collapsedAtom, { ...collapsed, [lastSelectedId]: true });
+      } else {
+        selectParentItem(e);
+      }
+    },
+    [selectParentItem, selectableItems, treeId],
+  );
+
+  /** Collapse any multi-selection down to just the last-focused item. */
+  const collapseSelectionToLastFocused = useCallback(() => {
+    const lastSelectedId = store.get(focusIdsFamily(treeId)).lastId;
+    if (lastSelectedId == null) return;
+    setSelected([lastSelectedId], false);
+  }, [setSelected, treeId]);
+
   useKey(
     (e) => e.key === "ArrowUp" || e.key.toLowerCase() === "k",
     (e) => {
@@ -364,63 +411,32 @@ function TreeInner<T extends { id: string }>(
     [selectableItems, handleSelect],
   );
 
-  // If the selected item is a collapsed folder, expand it. Otherwise, select next item
   useKey(
     (e) => e.key === "ArrowRight" || e.key === "l",
     (e) => {
       if (!isTreeFocused()) return;
       e.preventDefault();
-
-      const collapsed = store.get(collapsedAtom);
-      const lastSelectedId = store.get(focusIdsFamily(treeId)).lastId;
-      const lastSelectedItem = selectableItems.find((i) => i.node.item.id === lastSelectedId);
-
-      if (
-        lastSelectedId &&
-        lastSelectedItem?.node.children != null &&
-        collapsed[lastSelectedItem.node.item.id] === true
-      ) {
-        store.set(collapsedAtom, { ...collapsed, [lastSelectedId]: false });
-      } else {
-        selectNextItem(e);
-      }
+      expandFolderOrSelectNext(e);
     },
     undefined,
-    [selectableItems, handleSelect],
+    [expandFolderOrSelectNext],
   );
 
-  // If the selected item is in a folder, select its parent.
-  // If the selected item is an expanded folder, collapse it.
   useKey(
     (e) => e.key === "ArrowLeft" || e.key === "h",
     (e) => {
       if (!isTreeFocused()) return;
       e.preventDefault();
-
-      const collapsed = store.get(collapsedAtom);
-      const lastSelectedId = store.get(focusIdsFamily(treeId)).lastId;
-      const lastSelectedItem = selectableItems.find((i) => i.node.item.id === lastSelectedId);
-
-      if (
-        lastSelectedId &&
-        lastSelectedItem?.node.children != null &&
-        collapsed[lastSelectedItem.node.item.id] !== true
-      ) {
-        store.set(collapsedAtom, { ...collapsed, [lastSelectedId]: true });
-      } else {
-        selectParentItem(e);
-      }
+      collapseFolderOrSelectParent(e);
     },
     { options: {} },
-    [selectableItems, handleSelect],
+    [collapseFolderOrSelectParent],
   );
 
-  useKeyPressEvent("Escape", async () => {
+  useKeyPressEvent("Escape", () => {
     if (!treeRef.current?.contains(document.activeElement)) return;
     clearDragState();
-    const lastSelectedId = store.get(focusIdsFamily(treeId)).lastId;
-    if (lastSelectedId == null) return;
-    setSelected([lastSelectedId], false);
+    collapseSelectionToLastFocused();
   });
 
   const handleDragMove = useCallback(
