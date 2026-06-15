@@ -156,7 +156,10 @@ export async function convertToCurl(request: Partial<HttpRequest>) {
 }
 
 function quote(arg: string): string {
-  const escaped = arg.replace(/'/g, "\\'");
+  // In shell single-quoted strings, no escaping is allowed — not even \'.
+  // The standard idiom is to close the quote, add a literal \' outside quotes,
+  // then reopen: 'O'\''Reilly' → O'Reilly in the shell.
+  const escaped = arg.replace(/'/g, "'\\''");
   return `'${escaped}'`;
 }
 
