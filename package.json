@@ -34,6 +34,7 @@
     "plugins/importer-insomnia",
     "plugins/importer-openapi",
     "plugins/importer-postman",
+    "plugins/importer-postman-common",
     "plugins/importer-postman-environment",
     "plugins/importer-yaak",
     "plugins/template-function-1password",

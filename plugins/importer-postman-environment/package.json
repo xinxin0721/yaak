@@ -5,6 +5,9 @@
   "private": true,
   "description": "Import environments from Postman",
   "main": "./build/index.js",
+  "dependencies": {
+    "@yaak/importer-postman-common": "*"
+  },
   "scripts": {
     "build": "yaakcli build",
     "dev": "yaakcli dev",
