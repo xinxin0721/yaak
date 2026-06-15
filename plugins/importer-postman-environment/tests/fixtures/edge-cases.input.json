@@ -1,0 +1,44 @@
+{
+  "id": "456",
+  "name": "Edge Cases",
+  "values": [
+    {
+      "key": "missing_value",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "null_value",
+      "value": null,
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "false_value",
+      "value": false,
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "zero_value",
+      "value": 0,
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "empty_string",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "normal_value",
+      "value": "hello",
+      "type": "default",
+      "description": "A normal variable",
+      "enabled": false
+    }
+  ],
+  "_postman_variable_scope": "environment",
+  "_postman_exported_using": "PostmanRuntime/1.0.0"
+}

@@ -54,7 +54,7 @@ export function convertPostmanEnvironment(contents: string): ImportPluginRespons
     .map((v) => ({
       enabled: v.enabled ?? true,
       name: String(v.key ?? ""),
-      value: String(v.value),
+      value: v.value == null ? "" : String(v.value),
       description: v.description ? String(v.description) : null,
     }))
     .filter((v) => v.name.length > 0);

@@ -1,0 +1,53 @@
+{
+  "resources": {
+    "workspaces": [],
+    "environments": [
+      {
+        "id": "GENERATE_ID::ENVIRONMENT_0",
+        "model": "environment",
+        "name": "Edge Cases",
+        "variables": [
+          {
+            "enabled": true,
+            "description": null,
+            "name": "missing_value",
+            "value": ""
+          },
+          {
+            "enabled": true,
+            "description": null,
+            "name": "null_value",
+            "value": ""
+          },
+          {
+            "enabled": true,
+            "description": null,
+            "name": "false_value",
+            "value": "false"
+          },
+          {
+            "enabled": true,
+            "description": null,
+            "name": "zero_value",
+            "value": "0"
+          },
+          {
+            "enabled": true,
+            "description": null,
+            "name": "empty_string",
+            "value": ""
+          },
+          {
+            "enabled": false,
+            "description": "A normal variable",
+            "name": "normal_value",
+            "value": "hello"
+          }
+        ],
+        "workspaceId": "CURRENT_WORKSPACE",
+        "parentId": null,
+        "parentModel": "environment"
+      }
+    ]
+  }
+}
