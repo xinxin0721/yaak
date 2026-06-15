@@ -7,6 +7,7 @@ import type {
 } from "@yaakapp-internal/models";
 import { foldersAtom, workspacesAtom } from "@yaakapp-internal/models";
 import { atom, useAtomValue } from "jotai";
+import { getAncestorChain } from "../lib/ancestry";
 
 const ancestorsAtom = atom((get) => [...get(foldersAtom), ...get(workspacesAtom)]);
 
@@ -17,30 +18,21 @@ export function useInheritedAuthentication(baseModel: AuthenticatedModel | null)
 
   if (baseModel == null) return null;
 
-  const next = (child: AuthenticatedModel) => {
-    // We hit the top
-    if (child.model === "workspace") {
-      return child.authenticationType == null ? null : child;
+  // Check the model itself first
+  if (baseModel.model === "workspace") {
+    return baseModel.authenticationType == null ? null : baseModel;
+  }
+  if (baseModel.authenticationType !== null) {
+    return baseModel;
+  }
+
+  // Walk the ancestor chain to find the first model with auth set
+  const ancestors = getAncestorChain(parents, baseModel);
+  for (const ancestor of ancestors) {
+    if (ancestor.authenticationType != null) {
+      return ancestor;
     }
+  }
 
-    // Has valid auth
-    if (child.authenticationType !== null) {
-      return child;
-    }
-
-    // Recurse up the tree
-    const parent = parents.find((p) => {
-      if (child.folderId) return p.id === child.folderId;
-      return p.id === child.workspaceId;
-    });
-
-    // Failed to find parent (should never happen)
-    if (parent == null) {
-      return null;
-    }
-
-    return next(parent);
-  };
-
-  return next(baseModel);
+  return null;
 }
