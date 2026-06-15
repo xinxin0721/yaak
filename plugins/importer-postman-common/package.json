@@ -1,0 +1,7 @@
+{
+  "name": "@yaak/importer-postman-common",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared utilities for Postman importer plugins",
+  "main": "src/index.ts"
+}

@@ -9,5 +9,8 @@
     "build": "yaakcli build",
     "dev": "yaakcli dev",
     "test": "vp test --run tests"
+  },
+  "dependencies": {
+    "@yaak/importer-postman-common": "*"
   }
 }
