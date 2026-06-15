@@ -6,7 +6,12 @@ export function prepareImportQuerystring(
 ): { url: string; urlParameters: HttpUrlParameter[] } | null {
   const split = url.split(/\?(.*)/s);
   const baseUrl = split[0] ?? "";
-  const querystring = split[1] ?? "";
+  const afterQuestion = split[1] ?? "";
+
+  // Separate fragment from querystring so "#debug" doesn't leak into param values
+  const hashIndex = afterQuestion.indexOf("#");
+  const querystring = hashIndex >= 0 ? afterQuestion.slice(0, hashIndex) : afterQuestion;
+  const fragment = hashIndex >= 0 ? afterQuestion.slice(hashIndex) : "";
 
   // No querystring in url
   if (!querystring) {
@@ -21,5 +26,5 @@ export function prepareImportQuerystring(
     id: generateId(),
   }));
 
-  return { url: baseUrl, urlParameters };
+  return { url: baseUrl + fragment, urlParameters };
 }
