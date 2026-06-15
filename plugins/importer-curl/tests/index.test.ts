@@ -499,6 +499,48 @@ describe("importer-curl", () => {
     });
   });
 
+  test("Imports --url-query with multiple equals in value", () => {
+    expect(convertCurl("curl https://yaak.app --url-query token=a=b=c")).toEqual({
+      resources: {
+        workspaces: [baseWorkspace()],
+        httpRequests: [
+          baseRequest({
+            url: "https://yaak.app",
+            urlParameters: [{ name: "token", value: "a=b=c", enabled: true }],
+          }),
+        ],
+      },
+    });
+  });
+
+  test("Imports --url-query with percent-encoded value", () => {
+    expect(convertCurl("curl https://yaak.app --url-query name=a%20b")).toEqual({
+      resources: {
+        workspaces: [baseWorkspace()],
+        httpRequests: [
+          baseRequest({
+            url: "https://yaak.app",
+            urlParameters: [{ name: "name", value: "a b", enabled: true }],
+          }),
+        ],
+      },
+    });
+  });
+
+  test("Imports --url-query with empty value", () => {
+    expect(convertCurl("curl https://yaak.app --url-query flag=")).toEqual({
+      resources: {
+        workspaces: [baseWorkspace()],
+        httpRequests: [
+          baseRequest({
+            url: "https://yaak.app",
+            urlParameters: [{ name: "flag", value: "", enabled: true }],
+          }),
+        ],
+      },
+    });
+  });
+
   test("Imports query params from the URL", () => {
     expect(convertCurl('curl "https://yaak.app?foo=bar&baz=a%20a"')).toEqual({
       resources: {

@@ -327,10 +327,10 @@ function importCommand(parseEntries: string[], workspaceId: string) {
     if (typeof p !== "string") {
       continue;
     }
-    const [name, value] = p.split("=");
+    const [name, value] = splitOnce(p, "=");
     urlParameters.push({
-      name: name ?? "",
-      value: value ?? "",
+      name: decodeURIComponent(name ?? ""),
+      value: decodeURIComponent(value ?? ""),
       enabled: true,
     });
   }
