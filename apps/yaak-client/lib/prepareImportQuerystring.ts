@@ -4,7 +4,12 @@ import { generateId } from "./generateId";
 export function prepareImportQuerystring(
   url: string,
 ): { url: string; urlParameters: HttpUrlParameter[] } | null {
-  const split = url.split(/\?(.*)/s);
+  // Extract hash/fragment first so it doesn't pollute query parameters
+  const hashIndex = url.indexOf("#");
+  const hash = hashIndex === -1 ? "" : url.substring(hashIndex);
+  const urlWithoutHash = hashIndex === -1 ? url : url.substring(0, hashIndex);
+
+  const split = urlWithoutHash.split(/\?(.*)/s);
   const baseUrl = split[0] ?? "";
   const querystring = split[1] ?? "";
 
@@ -21,5 +26,5 @@ export function prepareImportQuerystring(
     id: generateId(),
   }));
 
-  return { url: baseUrl, urlParameters };
+  return { url: baseUrl + hash, urlParameters };
 }
