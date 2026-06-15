@@ -304,70 +304,46 @@ function TreeInner<T extends { id: string }>(
     [handleSelect, onActivate],
   );
 
-  const selectPrevItem = useCallback(
-    (e: TreeItemClickEvent) => {
-      const lastSelectedId = store.get(focusIdsFamily(treeId)).lastId;
-      const validSelectableItems = getValidSelectableItems(store, collapsedAtom, selectableItems);
-      const index = validSelectableItems.findIndex((i) => i.node.item.id === lastSelectedId);
-      const item = validSelectableItems[index - 1];
-      if (item != null) {
-        handleSelect(item.node.item, e);
-      }
-    },
-    [handleSelect, selectableItems, treeId],
-  );
+  // ---- Keyboard-navigation helpers ----
 
-  const selectNextItem = useCallback(
+  /** Select the previous visible item (ArrowUp / k) */
+  const handleSelectPrevVisible = useCallback(
     (e: TreeItemClickEvent) => {
-      const lastSelectedId = store.get(focusIdsFamily(treeId)).lastId;
-      const validSelectableItems = getValidSelectableItems(store, collapsedAtom, selectableItems);
-      const index = validSelectableItems.findIndex((i) => i.node.item.id === lastSelectedId);
-      const item = validSelectableItems[index + 1];
-      if (item != null) {
-        handleSelect(item.node.item, e);
-      }
-    },
-    [handleSelect, selectableItems, treeId],
-  );
-
-  const selectParentItem = useCallback(
-    (e: TreeItemClickEvent) => {
-      const lastSelectedId = store.get(focusIdsFamily(treeId)).lastId;
-      const lastSelectedItem =
-        selectableItems.find((i) => i.node.item.id === lastSelectedId)?.node ?? null;
-      if (lastSelectedItem?.parent != null) {
-        handleSelect(lastSelectedItem.parent.item, e);
-      }
-    },
-    [handleSelect, selectableItems, treeId],
-  );
-
-  useKey(
-    (e) => e.key === "ArrowUp" || e.key.toLowerCase() === "k",
-    (e) => {
       if (!isTreeFocused()) return;
       e.preventDefault();
-      selectPrevItem(e);
+      const lastSelectedId = store.get(focusIdsFamily(treeId)).lastId;
+      const validItems = getValidSelectableItems(store, collapsedAtom, selectableItems);
+      const index = validItems.findIndex((i) => i.node.item.id === lastSelectedId);
+      const prev = validItems[index - 1];
+      if (prev != null) {
+        handleSelect(prev.node.item, e);
+      }
     },
-    undefined,
-    [selectableItems, handleSelect],
+    [handleSelect, selectableItems, treeId],
   );
 
-  useKey(
-    (e) => e.key === "ArrowDown" || e.key.toLowerCase() === "j",
-    (e) => {
+  /** Select the next visible item (ArrowDown / j) */
+  const handleSelectNextVisible = useCallback(
+    (e: TreeItemClickEvent) => {
       if (!isTreeFocused()) return;
       e.preventDefault();
-      selectNextItem(e);
+      const lastSelectedId = store.get(focusIdsFamily(treeId)).lastId;
+      const validItems = getValidSelectableItems(store, collapsedAtom, selectableItems);
+      const index = validItems.findIndex((i) => i.node.item.id === lastSelectedId);
+      const next = validItems[index + 1];
+      if (next != null) {
+        handleSelect(next.node.item, e);
+      }
     },
-    undefined,
-    [selectableItems, handleSelect],
+    [handleSelect, selectableItems, treeId],
   );
 
-  // If the selected item is a collapsed folder, expand it. Otherwise, select next item
-  useKey(
-    (e) => e.key === "ArrowRight" || e.key === "l",
-    (e) => {
+  /**
+   * Expand the current folder if collapsed, otherwise advance to the next
+   * visible item. (ArrowRight / l)
+   */
+  const handleExpandOrAdvance = useCallback(
+    (e: TreeItemClickEvent) => {
       if (!isTreeFocused()) return;
       e.preventDefault();
 
@@ -380,20 +356,27 @@ function TreeInner<T extends { id: string }>(
         lastSelectedItem?.node.children != null &&
         collapsed[lastSelectedItem.node.item.id] === true
       ) {
+        // Collapsed folder → expand it
         store.set(collapsedAtom, { ...collapsed, [lastSelectedId]: false });
       } else {
-        selectNextItem(e);
+        // Already expanded or leaf → move to next visible item
+        const validItems = getValidSelectableItems(store, collapsedAtom, selectableItems);
+        const index = validItems.findIndex((i) => i.node.item.id === lastSelectedId);
+        const next = validItems[index + 1];
+        if (next != null) {
+          handleSelect(next.node.item, e);
+        }
       }
     },
-    undefined,
-    [selectableItems, handleSelect],
+    [handleSelect, selectableItems, treeId],
   );
 
-  // If the selected item is in a folder, select its parent.
-  // If the selected item is an expanded folder, collapse it.
-  useKey(
-    (e) => e.key === "ArrowLeft" || e.key === "h",
-    (e) => {
+  /**
+   * Collapse the current folder if expanded, otherwise retreat to the
+   * parent item. (ArrowLeft / h)
+   */
+  const handleCollapseOrRetreat = useCallback(
+    (e: TreeItemClickEvent) => {
       if (!isTreeFocused()) return;
       e.preventDefault();
 
@@ -406,22 +389,63 @@ function TreeInner<T extends { id: string }>(
         lastSelectedItem?.node.children != null &&
         collapsed[lastSelectedItem.node.item.id] !== true
       ) {
+        // Expanded folder → collapse it
         store.set(collapsedAtom, { ...collapsed, [lastSelectedId]: true });
       } else {
-        selectParentItem(e);
+        // Already collapsed or leaf → move to parent
+        const lastSelectedNode =
+          selectableItems.find((i) => i.node.item.id === lastSelectedId)?.node ?? null;
+        if (lastSelectedNode?.parent != null) {
+          handleSelect(lastSelectedNode.parent.item, e);
+        }
       }
     },
-    { options: {} },
-    [selectableItems, handleSelect],
+    [handleSelect, selectableItems, treeId],
   );
 
-  useKeyPressEvent("Escape", async () => {
+  /**
+   * Collapse the selection to only the last-selected item and clear any
+   * in-progress drag state. (Escape)
+   */
+  const handleCollapseSelectionToLast = useCallback(() => {
     if (!treeRef.current?.contains(document.activeElement)) return;
     clearDragState();
     const lastSelectedId = store.get(focusIdsFamily(treeId)).lastId;
     if (lastSelectedId == null) return;
     setSelected([lastSelectedId], false);
-  });
+  }, [setSelected, treeId]);
+
+  // ---- Keyboard bindings ----
+
+  useKey(
+    (e) => e.key === "ArrowUp" || e.key.toLowerCase() === "k",
+    handleSelectPrevVisible,
+    undefined,
+    [handleSelectPrevVisible],
+  );
+
+  useKey(
+    (e) => e.key === "ArrowDown" || e.key.toLowerCase() === "j",
+    handleSelectNextVisible,
+    undefined,
+    [handleSelectNextVisible],
+  );
+
+  useKey(
+    (e) => e.key === "ArrowRight" || e.key === "l",
+    handleExpandOrAdvance,
+    undefined,
+    [handleExpandOrAdvance],
+  );
+
+  useKey(
+    (e) => e.key === "ArrowLeft" || e.key === "h",
+    handleCollapseOrRetreat,
+    { options: {} },
+    [handleCollapseOrRetreat],
+  );
+
+  useKeyPressEvent("Escape", handleCollapseSelectionToLast);
 
   const handleDragMove = useCallback(
     function handleDragMove(e: DragMoveEvent) {
